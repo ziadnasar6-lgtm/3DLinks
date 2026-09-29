@@ -62,9 +62,9 @@
         color: var(--text-main);
       }
 
-      /* Native Scroll Dummy Space */
+      /* Native Scroll Dummy Space - Adjusted for 8 items */
       .scroll-space {
-        height: 520vh;
+        height: 700vh;
         position: relative;
         pointer-events: none;
         display: block;
@@ -432,12 +432,7 @@
 
     <!-- Left Side Scroll Navigation Dots -->
     <div class="scroll-indicator-bar" id="dots-bar">
-      <div class="scroll-dot active" data-index="0" title="FACEBOOK"></div>
-      <div class="scroll-dot" data-index="1" title="WHATSAPP"></div>
-      <div class="scroll-dot" data-index="2" title="YOUTUBE"></div>
-      <div class="scroll-dot" data-index="3" title="GITHUB"></div>
-      <div class="scroll-dot" data-index="4" title="NASSAR 3D GATE"></div>
-      <div class="scroll-dot" data-index="5" title="NASSAR GATE"></div>
+      <!-- Generated dynamically in JS -->
     </div>
 
     <!-- GLOWING SCROLL NAVIGATION ARROW BUTTONS -->
@@ -491,11 +486,13 @@
        ======================================================================== */
       const LINKS = {
         facebook: "https://www.facebook.com/share/1G12sRQvYW/",
+        facebook2: "https://www.facebook.com/share/1BMuCEsESy/",
+        tiktok: "https://www.tiktok.com/",
         whatsapp: "https://wa.me/01036083680",
         youtube: "https://www.youtube.com/@ziadnasar-xn5fz",
         github: "https://github.com/ziadnasar6-lgtm",
-        portfolio3D: "https://ziadnasar6-lgtm.github.io/Portofolio_Forest/", // Nassar 3D Gate
-        portfolio2D: "https://share.google/WPF7lsDoPzj4z6YCi", // Nassar Gate
+        portfolio3D: "https://ziadnasar6-lgtm.github.io/Portofolio_Forest/", 
+        portfolio2D: "https://share.google/WPF7lsDoPzj4z6YCi", 
       };
 
       const ITEMS_DATA = [
@@ -505,6 +502,20 @@
           sub: "Social Connect",
           color: "#1877F2",
           iconType: "facebook",
+        },
+        {
+          id: "facebook2",
+          text: "NASSAR GATE FB",
+          sub: "Secondary Page",
+          color: "#1877F2",
+          iconType: "facebook",
+        },
+        {
+          id: "tiktok",
+          text: "TIKTOK",
+          sub: "Short Videos",
+          color: "#ff0050",
+          iconType: "tiktok",
         },
         {
           id: "whatsapp",
@@ -543,6 +554,16 @@
         },
       ];
 
+      // Dynamically create dots
+      const dotsBar = document.getElementById("dots-bar");
+      ITEMS_DATA.forEach((item, index) => {
+        const dot = document.createElement("div");
+        dot.className = index === 0 ? "scroll-dot active" : "scroll-dot";
+        dot.dataset.index = index;
+        dot.title = item.text;
+        dotsBar.appendChild(dot);
+      });
+
       /* ========================================================================
        2. PROCEDURAL WEB AUDIO SYNTHESIZER
        ======================================================================== */
@@ -566,10 +587,7 @@
         }
 
         playHover() {
-          if (!this.enabled) return;
-          this.init();
-          if (!this.ctx) return;
-
+          if (!this.enabled || !this.ctx) return;
           const now = this.ctx.currentTime;
           const osc = this.ctx.createOscillator();
           const gain = this.ctx.createGain();
@@ -590,10 +608,7 @@
         }
 
         playClick() {
-          if (!this.enabled) return;
-          this.init();
-          if (!this.ctx) return;
-
+          if (!this.enabled || !this.ctx) return;
           const now = this.ctx.currentTime;
           const osc = this.ctx.createOscillator();
           const gain = this.ctx.createGain();
@@ -640,7 +655,7 @@
       });
 
       /* ========================================================================
-       3. THREE.JS SCENE SETUP
+       3. THREE.JS SCENE SETUP (OPTIMIZED FOR MOBILE)
        ======================================================================== */
       const container = document.getElementById("webgl-container");
       const scene = new THREE.Scene();
@@ -660,16 +675,18 @@
         0.1,
         100,
       );
-      // Fixed Camera X = 0 for perfect horizontal centering
       camera.position.set(0, 0, isMobile() ? 9.5 : 8.2);
 
       const renderer = new THREE.WebGLRenderer({
-        antialias: true,
+        antialias: !isMobile(), // Disable antialiasing on mobile to save performance
         alpha: true,
         powerPreference: "high-performance",
       });
       renderer.setSize(window.innerWidth, window.innerHeight);
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      
+      // Limit pixel ratio on mobile for better FPS
+      const maxPixelRatio = isMobile() ? 1.25 : 2;
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, maxPixelRatio));
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.toneMappingExposure = 1.25;
       container.appendChild(renderer.domElement);
@@ -686,8 +703,8 @@
       pointLightPurple.position.set(5, -5, 5);
       scene.add(pointLightPurple);
 
-      /* Cosmic Starfield Background */
-      const particleCount = 1800;
+      /* Cosmic Starfield Background - Less particles on mobile */
+      const particleCount = isMobile() ? 600 : 1800;
       const particleGeo = new THREE.BufferGeometry();
       const particlePositions = new Float32Array(particleCount * 3);
 
@@ -703,10 +720,11 @@
       );
       const particleMat = new THREE.PointsMaterial({
         color: 0x80c2ff,
-        size: isMobile() ? 0.08 : 0.06,
+        size: isMobile() ? 0.1 : 0.06,
         transparent: true,
-        opacity: 0.7,
+        opacity: 0.6,
         blending: THREE.AdditiveBlending,
+        depthWrite: false
       });
       const starField = new THREE.Points(particleGeo, particleMat);
       scene.add(starField);
@@ -738,6 +756,9 @@
           emissiveIntensity: 0.15,
         });
 
+        // Optimization: Reduce bevels for mobile
+        const bevelSegs = isMobile() ? 1 : 4;
+        
         switch (iconType) {
           case "facebook": {
             const shape = new THREE.Shape();
@@ -762,7 +783,7 @@
             const geo = new THREE.ExtrudeGeometry(shape, {
               depth: 0.22,
               bevelEnabled: true,
-              bevelSegments: 4,
+              bevelSegments: bevelSegs,
               steps: 1,
               bevelSize: 0.04,
               bevelThickness: 0.04,
@@ -771,8 +792,34 @@
             group.add(new THREE.Mesh(geo, matMain));
             break;
           }
+          case "tiktok": {
+            const shape = new THREE.Shape();
+            shape.moveTo(0, -0.5);
+            shape.lineTo(0.2, -0.5);
+            shape.lineTo(0.2, 0.1);
+            shape.quadraticCurveTo(0.3, 0.1, 0.5, 0.3);
+            shape.lineTo(0.5, 0.5);
+            shape.quadraticCurveTo(0.3, 0.3, 0.2, 0.45);
+            shape.lineTo(0.2, 0.7);
+            shape.lineTo(0, 0.7);
+            shape.lineTo(0, -0.1);
+            shape.quadraticCurveTo(-0.25, -0.05, -0.25, -0.3);
+            shape.quadraticCurveTo(-0.25, -0.5, 0, -0.5);
+
+            const geo = new THREE.ExtrudeGeometry(shape, {
+              depth: 0.15,
+              bevelEnabled: true,
+              bevelSegments: bevelSegs,
+              steps: 1,
+              bevelSize: 0.02,
+              bevelThickness: 0.02,
+            });
+            geo.center();
+            group.add(new THREE.Mesh(geo, matMain));
+            break;
+          }
           case "whatsapp": {
-            const ringGeo = new THREE.TorusGeometry(0.58, 0.14, 24, 48);
+            const ringGeo = new THREE.TorusGeometry(0.58, 0.14, isMobile() ? 12 : 24, isMobile() ? 24 : 48);
             group.add(new THREE.Mesh(ringGeo, matMain));
 
             const tailShape = new THREE.Shape();
@@ -783,6 +830,7 @@
             const tailGeo = new THREE.ExtrudeGeometry(tailShape, {
               depth: 0.15,
               bevelEnabled: true,
+              bevelSegments: bevelSegs,
               bevelSize: 0.03,
               bevelThickness: 0.03,
             });
@@ -794,11 +842,8 @@
           }
           case "youtube": {
             const shape = new THREE.Shape();
-            const w = 1.25,
-              h = 0.85,
-              r = 0.22;
-            const x = -w / 2,
-              y = -h / 2;
+            const w = 1.25, h = 0.85, r = 0.22;
+            const x = -w / 2, y = -h / 2;
             shape.moveTo(x, y + r);
             shape.lineTo(x, y + h - r);
             shape.quadraticCurveTo(x, y + h, x + r, y + h);
@@ -812,6 +857,7 @@
             const geo = new THREE.ExtrudeGeometry(shape, {
               depth: 0.18,
               bevelEnabled: true,
+              bevelSegments: bevelSegs,
               bevelSize: 0.04,
               bevelThickness: 0.04,
             });
@@ -826,6 +872,7 @@
             const triGeo = new THREE.ExtrudeGeometry(triShape, {
               depth: 0.08,
               bevelEnabled: true,
+              bevelSegments: 1,
               bevelSize: 0.02,
               bevelThickness: 0.02,
             });
@@ -836,15 +883,15 @@
             break;
           }
           case "github": {
-            const sphereGeo = new THREE.SphereGeometry(0.58, 32, 32);
+            const sphereGeo = new THREE.SphereGeometry(0.58, isMobile() ? 16 : 32, isMobile() ? 16 : 32);
             group.add(new THREE.Mesh(sphereGeo, matMain));
 
-            const ringGeo = new THREE.TorusGeometry(0.68, 0.045, 16, 32);
+            const ringGeo = new THREE.TorusGeometry(0.68, 0.045, isMobile() ? 8 : 16, isMobile() ? 16 : 32);
             group.add(new THREE.Mesh(ringGeo, matWhite));
             break;
           }
           case "gate3d": {
-            const knotGeo = new THREE.TorusKnotGeometry(0.48, 0.12, 64, 16);
+            const knotGeo = new THREE.TorusKnotGeometry(0.48, 0.12, isMobile() ? 32 : 64, isMobile() ? 8 : 16);
             group.add(new THREE.Mesh(knotGeo, matMain));
             break;
           }
@@ -865,6 +912,7 @@
             const archGeo = new THREE.ExtrudeGeometry(archShape, {
               depth: 0.18,
               bevelEnabled: true,
+              bevelSegments: bevelSegs,
               bevelSize: 0.03,
               bevelThickness: 0.03,
             });
@@ -881,20 +929,23 @@
         const color = new THREE.Color(colorHex);
 
         if (font) {
-          // Proportional text sizing based on string length so it never clips
           const baseSize = isMobile() ? 0.32 : 0.42;
           const charScale = textString.length > 10 ? 0.78 : 1.0;
+
+          // Simplify text geometry on mobile
+          const curveSegs = isMobile() ? 4 : 10;
+          const bevelSegs = isMobile() ? 1 : 4;
 
           const textGeo = new THREE.TextGeometry(textString, {
             font: font,
             size: baseSize * charScale,
             height: 0.08,
-            curveSegments: 10,
+            curveSegments: curveSegs,
             bevelEnabled: true,
             bevelThickness: 0.018,
             bevelSize: 0.012,
             bevelOffset: 0,
-            bevelSegments: 4,
+            bevelSegments: bevelSegs,
           });
           textGeo.center();
 
@@ -908,6 +959,7 @@
 
           return new THREE.Mesh(textGeo, mat);
         } else {
+          // Fallback Canvas Text
           const canvas = document.createElement("canvas");
           canvas.width = 1024;
           canvas.height = 256;
@@ -966,8 +1018,8 @@
           text3D.position.set(0, -0.6, 0);
           itemGroup.add(text3D);
 
-          // 3. Ambient Ring Halo
-          const haloGeo = new THREE.TorusGeometry(1.25, 0.02, 16, 64);
+          // 3. Ambient Ring Halo (Simplified for mobile)
+          const haloGeo = new THREE.TorusGeometry(1.25, 0.02, isMobile() ? 8 : 16, isMobile() ? 32 : 64);
           const haloMat = new THREE.MeshBasicMaterial({
             color: new THREE.Color(data.color),
             transparent: true,
@@ -977,7 +1029,6 @@
           haloMesh.rotation.x = Math.PI / 2;
           itemGroup.add(haloMesh);
 
-          // Positioned dead center (X = 0) along Y axis
           const targetY = -index * spacingY;
           itemGroup.userData = {
             id: data.id,
@@ -992,7 +1043,6 @@
           };
 
           itemGroup.position.set(0, targetY, 0);
-
           itemsGroup.add(itemGroup);
           itemMeshes.push(itemGroup);
         });
@@ -1007,10 +1057,8 @@
         undefined,
         () => {
           build3DScene(null);
-        },
+        }
       );
-
-      build3DScene(null);
 
       /* ========================================================================
        5. DRAG TO SPIN AROUND ITSELF & ANIMATED SCROLL CONTROLLER
@@ -1033,7 +1081,6 @@
       window.addEventListener("pointermove", (e) => {
         if (isDragging && hoveredItem) {
           const deltaX = e.clientX - previousPointerX;
-          // ROTATES THE 3D ITEM AROUND ITS OWN Y-AXIS IN PLACE!
           hoveredItem.rotation.y += deltaX * 0.018;
           previousPointerX = e.clientX;
         }
@@ -1100,17 +1147,19 @@
         scrollToItemIndex(prevIndex);
       });
 
-      dots.forEach((dot) => {
-        dot.addEventListener("click", (e) => {
+      // Bind dynamic dots
+      document.getElementById("dots-bar").addEventListener("click", (e) => {
+        if (e.target.classList.contains("scroll-dot")) {
           e.preventDefault();
           e.stopPropagation();
-          const index = parseInt(dot.getAttribute("data-index"));
+          const index = parseInt(e.target.getAttribute("data-index"));
           scrollToItemIndex(index);
-        });
+        }
       });
 
       function updateActiveScrollDot(activeIndex) {
-        dots.forEach((dot, idx) => {
+        const allDots = document.querySelectorAll(".scroll-dot");
+        allDots.forEach((dot, idx) => {
           if (idx === activeIndex) {
             dot.classList.add("active");
           } else {
@@ -1139,6 +1188,9 @@
           tooltip.style.top = `${clientY}px`;
         }
       }
+
+      // Throttle raycasting check on mobile
+      let lastCheck = 0;
 
       window.addEventListener("mousemove", (e) =>
         updatePointerPos(e.clientX, e.clientY),
@@ -1295,7 +1347,8 @@
         camera.updateProjectionMatrix();
 
         renderer.setSize(window.innerWidth, window.innerHeight);
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        const maxPixelRatio = isMobile() ? 1.25 : 2;
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, maxPixelRatio));
 
         build3DScene(loadedFont);
       });
@@ -1304,15 +1357,20 @@
        8. ANIMATION RENDER LOOP & SCROLL TRACKING
        ======================================================================== */
       let clock = new THREE.Clock();
+      let lastTime = 0;
 
-      function animate() {
+      function animate(time) {
         requestAnimationFrame(animate);
+        
+        // Mobile optimization: Cap framerate slightly or reduce raycast checks
+        const delta = time - lastTime;
+        if (isMobile() && delta < 16) return; // limit to ~60fps strictly
+        lastTime = time;
+
         const elapsedTime = clock.getElapsedTime();
 
-        // Ensure Camera X stays strictly 0 (Perfect Horizontal Centering)
         camera.position.x = 0;
 
-        // Native Page Scroll Y Position
         const maxScroll = getMaxScroll();
         const scrollFraction = maxScroll > 0 ? window.scrollY / maxScroll : 0;
 
@@ -1326,27 +1384,29 @@
         );
         updateActiveScrollDot(activeIndex);
 
-        // Continuous Gentle Self-Spin & Floating Oscillation for 3D Items
         itemMeshes.forEach((item) => {
           if (item !== hoveredItem && !isDragging) {
             const offset = item.userData.floatOffset;
             item.position.y =
               item.userData.targetY +
               Math.sin(elapsedTime * 1.6 + offset) * 0.08;
-            item.userData.icon3D.rotation.y += 0.008; // Continuous spin around itself!
+            item.userData.icon3D.rotation.y += 0.008; 
             item.userData.haloMesh.rotation.z = elapsedTime * 0.5;
           }
         });
 
-        // Cosmic Starfield Background Rotation
         starField.rotation.y = elapsedTime * 0.018;
         starField.rotation.x = elapsedTime * 0.01;
 
-        checkRaycastHover();
+        // Perform raycast check every 2 frames on mobile to save battery
+        if (!isMobile() || Math.floor(elapsedTime * 60) % 2 === 0) {
+          checkRaycastHover();
+        }
+        
         renderer.render(scene, camera);
       }
 
-      animate();
+      animate(0);
     </script>
   </body>
 </html>
